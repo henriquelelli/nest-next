@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  api:
+    image: node:20-alpine
+    container_name: nest-api
+    working_dir: /usr/src/app
+    volumes:
+      - ./backend:/usr/src/app
+    ports:
+      - "${API_PORT}:3000" # Usa a porta do .env
+    command: npm run start:dev
+    environment:
+      # Passamos a URL montada no .env para o Nest/Prisma
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      - db
+
+  web:
+    image: node:20-alpine
+    container_name: next-web
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "${WEB_PORT}:3000" # Usa a porta do .env
+    command: npm run dev
+    environment:
+      # O Next precisa disso para saber onde bater
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+
+  db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    environment:
+      # O Postgres lê essas variáveis para criar o superusuário
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
